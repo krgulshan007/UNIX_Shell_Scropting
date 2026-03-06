@@ -1,0 +1,1754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Unix Shell Scripting for Teradata Developers</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2330;
+    --border: #30363d;
+    --accent: #00d4aa;
+    --accent2: #ff6b35;
+    --accent3: #7c3aed;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --code-bg: #0d1117;
+    --success: #3fb950;
+    --warning: #d29922;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* HEADER */
+  header {
+    background: linear-gradient(135deg, #0d1117 0%, #161b22 50%, #1a1f2e 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(12px);
+  }
+
+  .logo {
+    width: 42px; height: 42px;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+
+  header h1 {
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: var(--text);
+    letter-spacing: -0.5px;
+  }
+
+  header p {
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .badge {
+    margin-left: auto;
+    background: linear-gradient(135deg, var(--accent3), #9333ea);
+    color: white;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 4px 12px;
+    border-radius: 20px;
+    letter-spacing: 0.5px;
+  }
+
+  /* LAYOUT */
+  .layout {
+    display: flex;
+    flex: 1;
+    height: calc(100vh - 74px);
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 270px;
+    flex-shrink: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 16px 12px;
+  }
+
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-track { background: transparent; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .sidebar-section {
+    margin-bottom: 8px;
+  }
+
+  .sidebar-section-title {
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 6px 8px 4px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-size: 0.82rem;
+    color: var(--muted);
+    border: 1px solid transparent;
+  }
+
+  .nav-item:hover {
+    background: var(--surface2);
+    color: var(--text);
+  }
+
+  .nav-item.active {
+    background: linear-gradient(135deg, rgba(0,212,170,0.12), rgba(124,58,237,0.12));
+    border-color: rgba(0,212,170,0.3);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .nav-icon { font-size: 1rem; flex-shrink: 0; }
+
+  .nav-num {
+    margin-left: auto;
+    font-size: 0.65rem;
+    background: var(--surface2);
+    color: var(--muted);
+    padding: 1px 6px;
+    border-radius: 10px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .nav-item.active .nav-num {
+    background: rgba(0,212,170,0.2);
+    color: var(--accent);
+  }
+
+  /* MAIN CONTENT */
+  .main {
+    flex: 1;
+    overflow-y: auto;
+    padding: 32px 40px;
+    background: var(--bg);
+  }
+
+  .main::-webkit-scrollbar { width: 6px; }
+  .main::-webkit-scrollbar-track { background: transparent; }
+  .main::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  .section { display: none; }
+  .section.active { display: block; animation: fadeIn 0.3s ease; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* SECTION HEADER */
+  .section-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 28px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-icon {
+    width: 52px; height: 52px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px;
+    flex-shrink: 0;
+  }
+
+  .section-icon.green { background: linear-gradient(135deg, rgba(0,212,170,0.2), rgba(0,212,170,0.05)); border: 1px solid rgba(0,212,170,0.3); }
+  .section-icon.orange { background: linear-gradient(135deg, rgba(255,107,53,0.2), rgba(255,107,53,0.05)); border: 1px solid rgba(255,107,53,0.3); }
+  .section-icon.purple { background: linear-gradient(135deg, rgba(124,58,237,0.2), rgba(124,58,237,0.05)); border: 1px solid rgba(124,58,237,0.3); }
+  .section-icon.blue { background: linear-gradient(135deg, rgba(56,139,253,0.2), rgba(56,139,253,0.05)); border: 1px solid rgba(56,139,253,0.3); }
+  .section-icon.yellow { background: linear-gradient(135deg, rgba(210,153,34,0.2), rgba(210,153,34,0.05)); border: 1px solid rgba(210,153,34,0.3); }
+  .section-icon.red { background: linear-gradient(135deg, rgba(248,81,73,0.2), rgba(248,81,73,0.05)); border: 1px solid rgba(248,81,73,0.3); }
+
+  .section-meta { flex: 1; }
+
+  .section-meta h2 {
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    margin-bottom: 6px;
+  }
+
+  .section-meta p {
+    color: var(--muted);
+    font-size: 0.88rem;
+    line-height: 1.5;
+  }
+
+  .level-pill {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 20px;
+    display: inline-block;
+    margin-top: 8px;
+  }
+
+  .level-beginner { background: rgba(63,185,80,0.15); color: var(--success); }
+  .level-intermediate { background: rgba(210,153,34,0.15); color: var(--warning); }
+  .level-advanced { background: rgba(248,81,73,0.15); color: #f85149; }
+
+  /* CONTENT BLOCKS */
+  .concept-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .concept-block::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--accent);
+  }
+
+  .concept-block.orange::before { background: var(--accent2); }
+  .concept-block.purple::before { background: var(--accent3); }
+  .concept-block.blue::before { background: #388bfd; }
+
+  .concept-block h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+    color: var(--text);
+  }
+
+  .concept-block p, .concept-block li {
+    font-size: 0.875rem;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  .concept-block ul {
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .concept-block li::marker { color: var(--accent); }
+
+  /* CODE BLOCKS */
+  .code-block {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin: 16px 0;
+    overflow: hidden;
+  }
+
+  .code-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 16px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .code-lang {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .code-label {
+    font-size: 0.7rem;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .code-body {
+    padding: 16px 20px;
+    overflow-x: auto;
+  }
+
+  .code-body pre {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    line-height: 1.8;
+    color: var(--text);
+    white-space: pre;
+  }
+
+  /* Syntax coloring */
+  .kw { color: #ff79c6; }
+  .str { color: #f1fa8c; }
+  .var { color: #8be9fd; }
+  .cm { color: #6272a4; font-style: italic; }
+  .fn { color: #50fa7b; }
+  .num { color: #bd93f9; }
+  .op { color: #ff6b35; }
+
+  /* TERADATA TIP BOX */
+  .td-tip {
+    background: linear-gradient(135deg, rgba(0,212,170,0.08), rgba(0,212,170,0.03));
+    border: 1px solid rgba(0,212,170,0.25);
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin: 16px 0;
+    display: flex;
+    gap: 12px;
+  }
+
+  .td-tip-icon { font-size: 1.2rem; flex-shrink: 0; }
+
+  .td-tip-body { font-size: 0.835rem; color: #b2f5ea; line-height: 1.6; }
+  .td-tip-body strong { color: var(--accent); }
+
+  /* WARNING BOX */
+  .warn-box {
+    background: rgba(210,153,34,0.08);
+    border: 1px solid rgba(210,153,34,0.3);
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin: 16px 0;
+    display: flex;
+    gap: 12px;
+  }
+
+  .warn-box-body { font-size: 0.835rem; color: #ffd68a; line-height: 1.6; }
+  .warn-box-body strong { color: var(--warning); }
+
+  /* GRID */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+
+  .mini-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+
+  .mini-card h4 {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 8px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .mini-card p, .mini-card li {
+    font-size: 0.8rem;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .mini-card ul { padding-left: 14px; }
+
+  /* STEP BY STEP */
+  .steps { display: flex; flex-direction: column; gap: 12px; margin: 16px 0; }
+
+  .step {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+  }
+
+  .step-num {
+    width: 28px; height: 28px;
+    background: linear-gradient(135deg, var(--accent3), #9333ea);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 800;
+    flex-shrink: 0;
+    color: white;
+  }
+
+  .step-content { flex: 1; padding-top: 4px; }
+  .step-content strong { font-size: 0.88rem; color: var(--text); display: block; margin-bottom: 3px; }
+  .step-content p { font-size: 0.82rem; color: var(--muted); line-height: 1.5; }
+
+  /* TABLE */
+  .cmd-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    font-size: 0.82rem;
+  }
+
+  .cmd-table th {
+    background: var(--surface2);
+    color: var(--accent);
+    font-weight: 700;
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  .cmd-table td {
+    padding: 9px 14px;
+    border-bottom: 1px solid rgba(48,54,61,0.5);
+    color: var(--muted);
+    vertical-align: top;
+  }
+
+  .cmd-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .cmd-table td:first-child {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--accent2);
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+
+  .cmd-table td:last-child { color: var(--success); font-size: 0.78rem; font-style: italic; }
+
+  /* PROGRESS TRACKER */
+  .progress-bar-wrap {
+    background: var(--surface2);
+    border-radius: 20px;
+    height: 4px;
+    margin: 6px 0 2px;
+    overflow: hidden;
+  }
+
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+    border-radius: 20px;
+    transition: width 0.4s ease;
+  }
+
+  /* QUIZ SECTION */
+  .quiz-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px 24px;
+    margin: 20px 0;
+  }
+
+  .quiz-box h3 { font-size: 0.95rem; font-weight: 700; margin-bottom: 16px; color: var(--accent2); }
+
+  .quiz-q {
+    font-size: 0.875rem;
+    color: var(--text);
+    margin-bottom: 12px;
+    line-height: 1.5;
+  }
+
+  .quiz-options { display: flex; flex-direction: column; gap: 8px; }
+
+  .quiz-opt {
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    font-size: 0.83rem;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .quiz-opt:hover { border-color: var(--accent); color: var(--text); background: rgba(0,212,170,0.05); }
+  .quiz-opt.correct { border-color: var(--success); background: rgba(63,185,80,0.1); color: var(--success); }
+  .quiz-opt.wrong { border-color: #f85149; background: rgba(248,81,73,0.1); color: #f85149; }
+
+  .quiz-feedback {
+    margin-top: 12px;
+    font-size: 0.82rem;
+    padding: 10px 14px;
+    border-radius: 8px;
+    display: none;
+  }
+
+  .quiz-feedback.show { display: block; }
+  .quiz-feedback.correct { background: rgba(63,185,80,0.1); color: var(--success); border: 1px solid rgba(63,185,80,0.3); }
+  .quiz-feedback.wrong { background: rgba(248,81,73,0.1); color: #f85149; border: 1px solid rgba(248,81,73,0.3); }
+
+  /* WELCOME */
+  .welcome-hero {
+    background: linear-gradient(135deg, rgba(0,212,170,0.08) 0%, rgba(124,58,237,0.08) 100%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 36px;
+    margin-bottom: 28px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .welcome-hero::before {
+    content: '';
+    position: absolute;
+    top: -50%; left: -50%;
+    width: 200%; height: 200%;
+    background: radial-gradient(circle at 30% 20%, rgba(0,212,170,0.06) 0%, transparent 50%),
+                radial-gradient(circle at 70% 80%, rgba(124,58,237,0.06) 0%, transparent 50%);
+    pointer-events: none;
+  }
+
+  .welcome-hero h2 {
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: -1px;
+    margin-bottom: 10px;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .welcome-hero p {
+    color: var(--muted);
+    max-width: 500px;
+    margin: 0 auto 20px;
+    font-size: 0.9rem;
+    line-height: 1.6;
+  }
+
+  .roadmap-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .roadmap-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: left;
+  }
+
+  .roadmap-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+    background: var(--surface2);
+  }
+
+  .roadmap-card .r-icon { font-size: 1.4rem; margin-bottom: 6px; }
+  .roadmap-card .r-title { font-size: 0.82rem; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+  .roadmap-card .r-desc { font-size: 0.73rem; color: var(--muted); line-height: 1.4; }
+  .roadmap-card .r-level { font-size: 0.65rem; font-weight: 700; margin-top: 6px; }
+
+  /* inline code */
+  code {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--surface2);
+    color: var(--accent2);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 0.85em;
+    border: 1px solid var(--border);
+  }
+
+  @media (max-width: 900px) {
+    .layout { flex-direction: column; height: auto; }
+    .sidebar { width: 100%; max-height: 200px; }
+    .main { padding: 20px; }
+    .two-col { grid-template-columns: 1fr; }
+    .roadmap-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🐚</div>
+  <div>
+    <h1>Unix Shell Scripting for Teradata Developers</h1>
+    <p>$ learning_path --from scratch --for teradata</p>
+  </div>
+  <div class="badge">BEGINNER → PRO</div>
+</header>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">Getting Started</div>
+      <div class="nav-item active" onclick="showSection('welcome')">
+        <span class="nav-icon">🏠</span> Overview & Roadmap
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">Core Foundations</div>
+      <div class="nav-item" onclick="showSection('basics')">
+        <span class="nav-icon">📋</span> Unix Basics <span class="nav-num">01</span>
+      </div>
+      <div class="nav-item" onclick="showSection('files')">
+        <span class="nav-icon">📁</span> File Operations <span class="nav-num">02</span>
+      </div>
+      <div class="nav-item" onclick="showSection('firstscript')">
+        <span class="nav-icon">✍️</span> Your First Script <span class="nav-num">03</span>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">Scripting Essentials</div>
+      <div class="nav-item" onclick="showSection('variables')">
+        <span class="nav-icon">📦</span> Variables & Input <span class="nav-num">04</span>
+      </div>
+      <div class="nav-item" onclick="showSection('conditions')">
+        <span class="nav-icon">🔀</span> Conditions & Loops <span class="nav-num">05</span>
+      </div>
+      <div class="nav-item" onclick="showSection('functions')">
+        <span class="nav-icon">⚙️</span> Functions <span class="nav-num">06</span>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">Teradata Integration</div>
+      <div class="nav-item" onclick="showSection('bteq')">
+        <span class="nav-icon">🗄️</span> BTEQ Automation <span class="nav-num">07</span>
+      </div>
+      <div class="nav-item" onclick="showSection('fastload')">
+        <span class="nav-icon">⚡</span> FastLoad / TPT Scripts <span class="nav-num">08</span>
+      </div>
+      <div class="nav-item" onclick="showSection('etl')">
+        <span class="nav-icon">🔄</span> ETL Workflow Scripts <span class="nav-num">09</span>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">Production Skills</div>
+      <div class="nav-item" onclick="showSection('logging')">
+        <span class="nav-icon">📝</span> Logging & Error Handling <span class="nav-num">10</span>
+      </div>
+      <div class="nav-item" onclick="showSection('cron')">
+        <span class="nav-icon">⏰</span> Scheduling with Cron <span class="nav-num">11</span>
+      </div>
+      <div class="nav-item" onclick="showSection('realworld')">
+        <span class="nav-icon">🚀</span> Real-World Projects <span class="nav-num">12</span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+
+    <!-- WELCOME -->
+    <div class="section active" id="section-welcome">
+      <div class="welcome-hero">
+        <div class="r-icon" style="font-size:3rem;margin-bottom:12px;">🐚</div>
+        <h2>Unix Shell Scripting</h2>
+        <p>A practical, zero-to-hero course designed specifically for Teradata Developers. Learn how to automate BTEQ jobs, manage ETL pipelines, and build production-ready scripts.</p>
+        <div style="display:flex;gap:20px;justify-content:center;margin:16px 0;flex-wrap:wrap;">
+          <div style="background:rgba(0,212,170,0.1);border:1px solid rgba(0,212,170,0.2);border-radius:8px;padding:8px 16px;font-size:0.78rem;color:var(--accent);">✅ 12 Modules</div>
+          <div style="background:rgba(124,58,237,0.1);border:1px solid rgba(124,58,237,0.2);border-radius:8px;padding:8px 16px;font-size:0.78rem;color:#a78bfa;">🎯 Teradata-Focused</div>
+          <div style="background:rgba(255,107,53,0.1);border:1px solid rgba(255,107,53,0.2);border-radius:8px;padding:8px 16px;font-size:0.78rem;color:var(--accent2);">⚡ Beginner → Advanced</div>
+        </div>
+      </div>
+
+      <h3 style="font-size:1rem;font-weight:700;margin-bottom:14px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;font-size:0.75rem;">Learning Roadmap — Click to Jump</h3>
+
+      <div class="roadmap-grid">
+        <div class="roadmap-card" onclick="showSection('basics')">
+          <div class="r-icon">📋</div>
+          <div class="r-title">Unix Basics</div>
+          <div class="r-desc">Navigation, commands, terminal basics</div>
+          <div class="r-level level-beginner">● Beginner</div>
+        </div>
+        <div class="roadmap-card" onclick="showSection('files')">
+          <div class="r-icon">📁</div>
+          <div class="r-title">File Operations</div>
+          <div class="r-desc">Read, write, move, search files</div>
+          <div class="r-level level-beginner">● Beginner</div>
+        </div>
+        <div class="roadmap-card" onclick="showSection('firstscript')">
+          <div class="r-icon">✍️</div>
+          <div class="r-title">First Script</div>
+          <div class="r-desc">#!/bin/bash, chmod, execution</div>
+          <div class="r-level level-beginner">● Beginner</div>
+        </div>
+        <div class="roadmap-card" onclick="showSection('variables')">
+          <div class="r-icon">📦</div>
+          <div class="r-title">Variables & Input</div>
+          <div class="r-desc">Parameters, env vars, user input</div>
+          <div class="r-level level-intermediate">● Intermediate</div>
+        </div>
+        <div class="roadmap-card" onclick="showSection('conditions')">
+          <div class="r-icon">🔀</div>
+          <div class="r-title">Conditions & Loops</div>
+          <div class="r-desc">if/else, while, for, case</div>
+          <div class="r-level level-intermediate">● Intermediate</div>
+        </div>
+        <div class="roadmap-card" onclick="showSection('functions')">
+          <div class="r-icon">⚙️</div>
+          <div class="r-title">Functions</div>
+          <div class="r-desc">Reusable logic blocks</div>
+          <div class="r-level level-intermediate">● Intermediate</div>
+        </div>
+        <div class="roadmap-card" onclick="showSection('bteq')">
+          <div class="r-icon">🗄️</div>
+          <div class="r-title">BTEQ Automation</div>
+          <div class="r-desc">Run BTEQ from shell, capture output</div>
+          <div class="r-level level-advanced">● Advanced</div>
+        </div>
+        <div class="roadmap-card" onclick="showSection('etl')">
+          <div class="r-icon">🔄</div>
+          <div class="r-title">ETL Workflows</div>
+          <div class="r-desc">End-to-end pipeline automation</div>
+          <div class="r-level level-advanced">● Advanced</div>
+        </div>
+        <div class="roadmap-card" onclick="showSection('realworld')">
+          <div class="r-icon">🚀</div>
+          <div class="r-title">Real Projects</div>
+          <div class="r-desc">Production-ready scripts for interviews</div>
+          <div class="r-level level-advanced">● Advanced</div>
+        </div>
+      </div>
+
+      <div class="td-tip" style="margin-top:24px;">
+        <div class="td-tip-icon">💡</div>
+        <div class="td-tip-body"><strong>Why Shell Scripting for Teradata Devs?</strong><br>
+        In most EDW projects, BTEQ scripts are triggered by Unix shell scripts. Schedulers like Autosys, Control-M, or Cron call shell scripts, which in turn call BTEQ, FastLoad, or TPT jobs. Mastering shell scripting makes you an end-to-end ETL engineer — not just a SQL developer.</div>
+      </div>
+    </div>
+
+    <!-- MODULE 01: UNIX BASICS -->
+    <div class="section" id="section-basics">
+      <div class="section-header">
+        <div class="section-icon green">📋</div>
+        <div class="section-meta">
+          <h2>Unix Basics — The Terminal</h2>
+          <p>Learn to navigate Unix/Linux like a pro. Every Teradata EDW environment runs on Unix/Linux — this is your foundation.</p>
+          <span class="level-pill level-beginner">Beginner</span>
+        </div>
+      </div>
+
+      <div class="concept-block">
+        <h3>🖥️ What is a Shell?</h3>
+        <p>A shell is a program that takes your commands and passes them to the operating system. <strong>Bash</strong> (Bourne Again Shell) is the most common on Linux — it's what almost all Teradata servers use.</p>
+        <p style="margin-top:8px;">When you SSH into a Teradata server, you land in a Bash shell. Every BTEQ job, every ETL pipeline — controlled from here.</p>
+      </div>
+
+      <h3 style="font-size:0.9rem;font-weight:700;color:var(--muted);letter-spacing:0.5px;margin-bottom:12px;text-transform:uppercase;font-size:0.72rem;">Essential Commands — Memorize These</h3>
+
+      <table class="cmd-table">
+        <thead>
+          <tr><th>Command</th><th>What It Does</th><th>Teradata Use</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>pwd</td><td>Print current directory path</td><td>Know where your scripts live</td></tr>
+          <tr><td>ls -la</td><td>List files with details & hidden files</td><td>Check script permissions, log files</td></tr>
+          <tr><td>cd /path</td><td>Change directory</td><td>Navigate to ETL/BTEQ script dirs</td></tr>
+          <tr><td>mkdir etl_jobs</td><td>Create a directory</td><td>Organize project folders</td></tr>
+          <tr><td>cat file.txt</td><td>Print file contents</td><td>View BTEQ scripts, log files</td></tr>
+          <tr><td>tail -f log.txt</td><td>Follow file in real-time</td><td>Watch ETL job logs live</td></tr>
+          <tr><td>grep "ERROR" log</td><td>Search for pattern in file</td><td>Find BTEQ errors in logs</td></tr>
+          <tr><td>ps -ef</td><td>List running processes</td><td>Check if BTEQ job is running</td></tr>
+          <tr><td>kill -9 PID</td><td>Force stop a process</td><td>Kill stuck BTEQ jobs</td></tr>
+          <tr><td>wc -l file</td><td>Count lines in file</td><td>Validate record counts</td></tr>
+          <tr><td>chmod 755 script.sh</td><td>Give execute permission</td><td>Make scripts executable</td></tr>
+          <tr><td>nohup cmd &</td><td>Run in background</td><td>Long-running ETL jobs</td></tr>
+        </tbody>
+      </table>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">bash</span>
+          <span class="code-label">Practice these in your terminal</span>
+        </div>
+        <div class="code-body"><pre><span class="cm"># 1. See where you are</span>
+<span class="fn">pwd</span>
+<span class="cm"># Output: /home/gulshan</span>
+
+<span class="cm"># 2. Go to ETL scripts directory</span>
+<span class="fn">cd</span> /opt/etl/scripts
+
+<span class="cm"># 3. List all files with permissions</span>
+<span class="fn">ls</span> -la
+<span class="cm"># drwxr-xr-x  2 tduser tdgroup  4096 Mar 01 09:00 .</span>
+<span class="cm"># -rwxr-xr-x  1 tduser tdgroup  1234 Mar 01 09:00 load_sales.sh</span>
+
+<span class="cm"># 4. Watch a log file live (Ctrl+C to stop)</span>
+<span class="fn">tail</span> -f /var/log/etl_job.log
+
+<span class="cm"># 5. Find all ERRORs in BTEQ log</span>
+<span class="fn">grep</span> -i <span class="str">"error"</span> bteq_run.log
+
+<span class="cm"># 6. Count rows in a data file</span>
+<span class="fn">wc</span> -l sales_data.csv</pre></div>
+      </div>
+
+      <div class="td-tip">
+        <div class="td-tip-icon">🎯</div>
+        <div class="td-tip-body"><strong>Interview Tip:</strong> If asked "How do you monitor a running BTEQ job?" — say: <em>"I use <code>tail -f</code> on the BTEQ log file and <code>ps -ef | grep bteq</code> to verify it's still running. I also check the return code after completion."</em></div>
+      </div>
+    </div>
+
+    <!-- MODULE 02: FILE OPERATIONS -->
+    <div class="section" id="section-files">
+      <div class="section-header">
+        <div class="section-icon orange">📁</div>
+        <div class="section-meta">
+          <h2>File Operations</h2>
+          <p>In ETL workflows, 80% of shell scripting is about managing files — data files, log files, control files. Master this.</p>
+          <span class="level-pill level-beginner">Beginner</span>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="concept-block">
+          <h3>Read & Write Files</h3>
+          <ul>
+            <li><code>cat file</code> — Read entire file</li>
+            <li><code>head -5 file</code> — First 5 lines</li>
+            <li><code>tail -10 file</code> — Last 10 lines</li>
+            <li><code>echo "text" > file</code> — Write (overwrite)</li>
+            <li><code>echo "text" >> file</code> — Append</li>
+            <li><code>tee file</code> — Write + print to screen</li>
+          </ul>
+        </div>
+        <div class="concept-block orange">
+          <h3>Move & Copy Files</h3>
+          <ul>
+            <li><code>cp src dest</code> — Copy file</li>
+            <li><code>mv src dest</code> — Move/rename file</li>
+            <li><code>rm -f file</code> — Delete file (forced)</li>
+            <li><code>find . -name "*.csv"</code> — Find files</li>
+            <li><code>zip/unzip</code> — Compress files</li>
+            <li><code>sftp / scp</code> — Transfer files</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">bash</span>
+          <span class="code-label">File management in ETL context</span>
+        </div>
+        <div class="code-body"><pre><span class="cm"># ---- Typical ETL File Management ----</span>
+
+<span class="cm"># Check if data file exists before processing</span>
+<span class="kw">if</span> [ -f /data/incoming/sales_20240301.csv ]; <span class="kw">then</span>
+    <span class="fn">echo</span> <span class="str">"File found, proceeding with load..."</span>
+<span class="kw">else</span>
+    <span class="fn">echo</span> <span class="str">"ERROR: Source file not found!"</span>
+    <span class="fn">exit</span> <span class="num">1</span>
+<span class="kw">fi</span>
+
+<span class="cm"># Archive processed file with timestamp</span>
+<span class="var">TIMESTAMP</span>=$(<span class="fn">date</span> +%Y%m%d_%H%M%S)
+<span class="fn">mv</span> sales_20240301.csv /data/archive/sales_20240301_<span class="var">${TIMESTAMP}</span>.csv
+
+<span class="cm"># Count records in CSV (excluding header)</span>
+<span class="var">REC_COUNT</span>=$(<span class="fn">wc</span> -l < sales_data.csv)
+<span class="fn">echo</span> <span class="str">"Total records: <span class="var">$((REC_COUNT - 1))</span>"</span>  <span class="cm"># subtract header</span>
+
+<span class="cm"># Find files older than 30 days and delete</span>
+<span class="fn">find</span> /data/archive -name <span class="str">"*.csv"</span> -mtime +<span class="num">30</span> -delete
+
+<span class="cm"># Split large file by row count</span>
+<span class="fn">split</span> -l <span class="num">100000</span> large_file.csv chunk_</pre></div>
+      </div>
+
+      <div class="td-tip">
+        <div class="td-tip-icon">🗄️</div>
+        <div class="td-tip-body"><strong>Teradata Context:</strong> Before running FastLoad or MultiLoad, always check: (1) file exists, (2) record count matches control file, (3) file permissions allow reading. This pre-validation pattern prevents failed loads and saves debugging time.</div>
+      </div>
+
+      <div class="concept-block purple">
+        <h3>Text Processing Tools — Very Useful for ETL</h3>
+        <ul>
+          <li><code>cut -d',' -f1,3</code> — Extract columns 1 & 3 from CSV</li>
+          <li><code>awk '{print $1, $3}'</code> — Powerful column/field manipulation</li>
+          <li><code>sed 's/old/new/g'</code> — Find & replace in files</li>
+          <li><code>sort file</code> — Sort file lines</li>
+          <li><code>uniq -c</code> — Count unique lines (use after sort)</li>
+          <li><code>paste file1 file2</code> — Merge two files side by side</li>
+        </ul>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">bash</span>
+          <span class="code-label">awk & sed for data transformation</span>
+        </div>
+        <div class="code-body"><pre><span class="cm"># Extract only date column from pipe-delimited file</span>
+<span class="fn">cut</span> -d<span class="str">'|'</span> -f2 sales_data.txt > dates.txt
+
+<span class="cm"># Replace NULL placeholder with empty string</span>
+<span class="fn">sed</span> <span class="str">'s/~NULL~//g'</span> input.csv > cleaned.csv
+
+<span class="cm"># awk: Calculate sum of column 4</span>
+<span class="fn">awk</span> -F<span class="str">','</span> <span class="str">'{sum += $4} END {print "Total:", sum}'</span> sales.csv
+
+<span class="cm"># awk: Print rows where amount > 1000</span>
+<span class="fn">awk</span> -F<span class="str">'|'</span> <span class="str">'$5 > 1000 {print $0}'</span> transactions.dat
+
+<span class="cm"># Add header to file</span>
+<span class="fn">sed</span> -i <span class="str">'1s/^/ACCOUNT_ID|TXN_DATE|AMOUNT\n/'</span> output.dat</pre></div>
+      </div>
+    </div>
+
+    <!-- MODULE 03: FIRST SCRIPT -->
+    <div class="section" id="section-firstscript">
+      <div class="section-header">
+        <div class="section-icon green">✍️</div>
+        <div class="section-meta">
+          <h2>Your First Shell Script</h2>
+          <p>Write, save, and execute your first .sh script. This is the turning point from using Unix to programming it.</p>
+          <span class="level-pill level-beginner">Beginner</span>
+        </div>
+      </div>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-content">
+            <strong>Create the script file</strong>
+            <p>Use <code>vi</code>, <code>nano</code>, or <code>vim</code> to create a <code>.sh</code> file</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-content">
+            <strong>Add the shebang line</strong>
+            <p>First line must be <code>#!/bin/bash</code> — tells OS which interpreter to use</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-content">
+            <strong>Write your commands</strong>
+            <p>Shell commands go line by line, just like you'd type in terminal</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div class="step-content">
+            <strong>Give execute permission</strong>
+            <p><code>chmod +x myscript.sh</code> — makes it executable</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">5</div>
+          <div class="step-content">
+            <strong>Run the script</strong>
+            <p><code>./myscript.sh</code> or <code>bash myscript.sh</code></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">bash</span>
+          <span class="code-label">hello_teradata.sh — Your first script</span>
+        </div>
+        <div class="code-body"><pre><span class="cm">#!/bin/bash</span>
+<span class="cm"># Script: hello_teradata.sh</span>
+<span class="cm"># Author: Gulshan</span>
+<span class="cm"># Purpose: My first shell script</span>
+
+<span class="cm"># Print a message</span>
+<span class="fn">echo</span> <span class="str">"====================================="</span>
+<span class="fn">echo</span> <span class="str">"  Welcome to Teradata Shell Scripting"</span>
+<span class="fn">echo</span> <span class="str">"====================================="</span>
+
+<span class="cm"># Show current date and time</span>
+<span class="fn">echo</span> <span class="str">"Script started at: <span class="var">$(date '+%Y-%m-%d %H:%M:%S')</span>"</span>
+
+<span class="cm"># Show who is running the script</span>
+<span class="fn">echo</span> <span class="str">"Running as user: <span class="var">$(whoami)</span>"</span>
+
+<span class="cm"># Show current directory</span>
+<span class="fn">echo</span> <span class="str">"Working directory: <span class="var">$(pwd)</span>"</span>
+
+<span class="fn">echo</span> <span class="str">"Script completed successfully!"</span></pre></div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">bash</span>
+          <span class="code-label">How to run it</span>
+        </div>
+        <div class="code-body"><pre><span class="cm"># Step 1: Create the file</span>
+<span class="fn">vi</span> hello_teradata.sh
+
+<span class="cm"># Step 2: Give execute permission</span>
+<span class="fn">chmod</span> +x hello_teradata.sh
+
+<span class="cm"># Step 3: Run it</span>
+./hello_teradata.sh
+
+<span class="cm"># Output:</span>
+<span class="cm"># =====================================</span>
+<span class="cm">#   Welcome to Teradata Shell Scripting</span>
+<span class="cm"># =====================================</span>
+<span class="cm"># Script started at: 2024-03-06 09:15:33</span>
+<span class="cm"># Running as user: gulshan</span>
+<span class="cm"># Working directory: /home/gulshan/scripts</span>
+<span class="cm"># Script completed successfully!</span></pre></div>
+      </div>
+
+      <div class="warn-box">
+        <div class="td-tip-icon">⚠️</div>
+        <div class="warn-box-body"><strong>Common Beginner Mistake:</strong> If you get <em>"Permission denied"</em>, you forgot <code>chmod +x</code>. If you get <em>"bad interpreter"</em>, the shebang line has Windows line endings — run <code>dos2unix script.sh</code> to fix it.</div>
+      </div>
+    </div>
+
+    <!-- MODULE 04: VARIABLES -->
+    <div class="section" id="section-variables">
+      <div class="section-header">
+        <div class="section-icon blue">📦</div>
+        <div class="section-meta">
+          <h2>Variables, Parameters & Input</h2>
+          <p>Dynamic scripts use variables to avoid hardcoding. Pass dates, table names, environment names as parameters.</p>
+          <span class="level-pill level-intermediate">Intermediate</span>
+        </div>
+      </div>
+
+      <div class="concept-block">
+        <h3>Variable Basics</h3>
+        <ul>
+          <li>No spaces around <code>=</code> when assigning: <code>NAME="value"</code> ✅ &nbsp; <code>NAME = "value"</code> ❌</li>
+          <li>Access with <code>$</code>: <code>echo $NAME</code> or <code>echo ${NAME}</code></li>
+          <li>Use <code>${}</code> when concatenating: <code>${TABLE}_bkp</code></li>
+          <li>Command substitution: <code>TODAY=$(date +%Y%m%d)</code></li>
+        </ul>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">bash</span>
+          <span class="code-label">Variables in a Teradata ETL context</span>
+        </div>
+        <div class="code-body"><pre><span class="cm">#!/bin/bash</span>
+
+<span class="cm"># ---- Environment Configuration ----</span>
+<span class="var">TD_HOST</span>=<span class="str">"tdprod01.company.com"</span>
+<span class="var">TD_USER</span>=<span class="str">"etl_user"</span>
+<span class="var">TD_DB</span>=<span class="str">"EDW_PROD"</span>
+
+<span class="cm"># ---- Dynamic Values ----</span>
+<span class="var">TODAY</span>=$(<span class="fn">date</span> +%Y-%m-%d)
+<span class="var">YESTERDAY</span>=$(<span class="fn">date</span> -d <span class="str">"yesterday"</span> +%Y-%m-%d)
+<span class="var">LOG_FILE</span>=<span class="str">"/logs/etl_<span class="var">${TODAY}</span>.log"</span>
+<span class="var">TABLE_NAME</span>=<span class="str">"SALES_FACT"</span>
+
+<span class="cm"># ---- Using Variables ----</span>
+<span class="fn">echo</span> <span class="str">"Connecting to: <span class="var">$TD_HOST</span>"</span>
+<span class="fn">echo</span> <span class="str">"Loading table: <span class="var">${TD_DB}</span>.<span class="var">${TABLE_NAME}</span>"</span>
+<span class="fn">echo</span> <span class="str">"Processing date: <span class="var">$YESTERDAY</span>"</span>
+
+<span class="cm"># ---- Script Parameters ($1, $2 ...) ----</span>
+<span class="cm"># Call: ./load_table.sh SALES_FACT 2024-03-05</span>
+<span class="var">TARGET_TABLE</span>=<span class="var">$1</span>   <span class="cm"># 1st argument</span>
+<span class="var">LOAD_DATE</span>=<span class="var">$2</span>      <span class="cm"># 2nd argument</span>
+<span class="var">SCRIPT_NAME</span>=<span class="var">$0</span>   <span class="cm"># Script name itself</span>
+
+<span class="fn">echo</span> <span class="str">"Loading <span class="var">$TARGET_TABLE</span> for date <span class="var">$LOAD_DATE</span>"</span></pre></div>
+      </div>
+
+      <div class="two-col">
+        <div class="mini-card">
+          <h4>Special Variables</h4>
+          <ul>
+            <li><code>$0</code> — Script name</li>
+            <li><code>$1..$9</code> — Arguments</li>
+            <li><code>$#</code> — Number of args</li>
+            <li><code>$@</code> — All arguments</li>
+            <li><code>$?</code> — Last exit code</li>
+            <li><code>$$</code> — Current PID</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>Env Variables</h4>
+          <ul>
+            <li><code>$HOME</code> — Home dir</li>
+            <li><code>$USER</code> — Current user</li>
+            <li><code>$PATH</code> — Executable paths</li>
+            <li><code>$PWD</code> — Current dir</li>
+            <li><code>export VAR=val</code> — Make global</li>
+            <li><code>unset VAR</code> — Delete var</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="td-tip">
+        <div class="td-tip-icon">🎯</div>
+        <div class="td-tip-body"><strong>Pro Pattern:</strong> Use <code>$?</code> after every critical step to check if it succeeded. <code>0 = success</code>, <code>non-zero = failure</code>. This is the foundation of all production shell scripts in Teradata shops.</div>
+      </div>
+    </div>
+
+    <!-- MODULE 05: CONDITIONS & LOOPS -->
+    <div class="section" id="section-conditions">
+      <div class="section-header">
+        <div class="section-icon purple">🔀</div>
+        <div class="section-meta">
+          <h2>Conditions & Loops</h2>
+          <p>Control flow is how scripts make decisions — run BTEQ only if file exists, retry on failure, loop through tables.</p>
+          <span class="level-pill level-intermediate">Intermediate</span>
+        </div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">bash</span>
+          <span class="code-label">if/elif/else — Decision Making</span>
+        </div>
+        <div class="code-body"><pre><span class="cm">#!/bin/bash</span>
+<span class="cm"># Check conditions before running BTEQ</span>
+
+<span class="var">SOURCE_FILE</span>=<span class="str">"/data/incoming/sales.csv"</span>
+<span class="var">MIN_RECORDS</span>=<span class="num">1000</span>
+
+<span class="cm"># File existence check</span>
+<span class="kw">if</span> [ ! -f <span class="str">"<span class="var">$SOURCE_FILE</span>"</span> ]; <span class="kw">then</span>
+    <span class="fn">echo</span> <span class="str">"ERROR: Source file not found: <span class="var">$SOURCE_FILE</span>"</span>
+    <span class="fn">exit</span> <span class="num">1</span>
+<span class="kw">fi</span>
+
+<span class="cm"># Record count validation</span>
+<span class="var">REC_COUNT</span>=$(<span class="fn">wc</span> -l < <span class="str">"<span class="var">$SOURCE_FILE</span>"</span>)
+
+<span class="kw">if</span> [ <span class="var">$REC_COUNT</span> -lt <span class="var">$MIN_RECORDS</span> ]; <span class="kw">then</span>
+    <span class="fn">echo</span> <span class="str">"WARNING: Only <span class="var">$REC_COUNT</span> records. Expected >= <span class="var">$MIN_RECORDS</span>"</span>
+    <span class="fn">exit</span> <span class="num">2</span>
+<span class="kw">elif</span> [ <span class="var">$REC_COUNT</span> -gt <span class="num">5000000</span> ]; <span class="kw">then</span>
+    <span class="fn">echo</span> <span class="str">"INFO: Large file detected. Splitting..."</span>
+    <span class="fn">split</span> -l <span class="num">1000000</span> <span class="str">"<span class="var">$SOURCE_FILE</span>"</span> chunk_
+<span class="kw">else</span>
+    <span class="fn">echo</span> <span class="str">"File OK: <span class="var">$REC_COUNT</span> records. Proceeding..."</span>
+<span class="kw">fi</span></pre></div>
+      </div>
+
+      <div class="concept-block orange">
+        <h3>Comparison Operators</h3>
+        <ul>
+          <li><code>-eq</code> equal &nbsp;|&nbsp; <code>-ne</code> not equal</li>
+          <li><code>-lt</code> less than &nbsp;|&nbsp; <code>-le</code> less/equal</li>
+          <li><code>-gt</code> greater than &nbsp;|&nbsp; <code>-ge</code> greater/equal</li>
+          <li><code>-f file</code> file exists &nbsp;|&nbsp; <code>-d dir</code> dir exists</li>
+          <li><code>-z "$var"</code> empty string &nbsp;|&nbsp; <code>-n "$var"</code> not empty</li>
+          <li><code>==</code> string equal &nbsp;|&nbsp; <code>!=</code> string not equal</li>
+        </ul>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">bash</span>
+          <span class="code-label">for loop — Process multiple tables</span>
+        </div>
+        <div class="code-body"><pre><span class="cm">#!/bin/bash</span>
+<span class="cm"># Loop through Teradata tables and run stats</span>
+
+<span class="var">TABLES</span>=(<span class="str">"SALES_FACT"</span> <span class="str">"CUSTOMER_DIM"</span> <span class="str">"PRODUCT_DIM"</span> <span class="str">"DATE_DIM"</span>)
+<span class="var">DB</span>=<span class="str">"EDW_PROD"</span>
+
+<span class="kw">for</span> <span class="var">TABLE</span> <span class="kw">in</span> <span class="str">"<span class="var">${TABLES[@]}</span>"</span>; <span class="kw">do</span>
+    <span class="fn">echo</span> <span class="str">"Running COLLECT STATS on <span class="var">${DB}</span>.<span class="var">${TABLE}</span>..."</span>
+
+    bteq &lt;&lt;EOF
+    .LOGON tdhost/user,pass;
+    COLLECT STATISTICS ON <span class="var">${DB}</span>.<span class="var">${TABLE}</span>;
+    .LOGOFF;
+    .QUIT;
+EOF
+
+    <span class="kw">if</span> [ <span class="var">$?</span> -eq <span class="num">0</span> ]; <span class="kw">then</span>
+        <span class="fn">echo</span> <span class="str">"✅ Stats collected for <span class="var">$TABLE</span>"</span>
+    <span class="kw">else</span>
+        <span class="fn">echo</span> <span class="str">"❌ FAILED for <span class="var">$TABLE</span>"</span>
+    <span class="kw">fi</span>
+<span class="kw">done</span>
+
+<span class="fn">echo</span> <span class="str">"All tables processed."</span></pre></div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">bash</span>
+          <span class="code-label">while loop — Retry logic</span>
+        </div>
+        <div class="code-body"><pre><span class="cm">#!/bin/bash</span>
+<span class="cm"># Retry BTEQ up to 3 times on failure</span>
+
+<span class="var">MAX_RETRY</span>=<span class="num">3</span>
+<span class="var">ATTEMPT</span>=<span class="num">1</span>
+<span class="var">SUCCESS</span>=<span class="num">0</span>
+
+<span class="kw">while</span> [ <span class="var">$ATTEMPT</span> -le <span class="var">$MAX_RETRY</span> ]; <span class="kw">do</span>
+    <span class="fn">echo</span> <span class="str">"Attempt <span class="var">$ATTEMPT</span> of <span class="var">$MAX_RETRY</span>..."</span>
+
+    bteq &lt; run_sales_load.btq
+    <span class="var">RC</span>=<span class="var">$?</span>
+
+    <span class="kw">if</span> [ <span class="var">$RC</span> -eq <span class="num">0</span> ]; <span class="kw">then</span>
+        <span class="fn">echo</span> <span class="str">"Load succeeded on attempt <span class="var">$ATTEMPT</span>"</span>
+        <span class="var">SUCCESS</span>=<span class="num">1</span>
+        <span class="kw">break</span>
+    <span class="kw">else</span>
+        <span class="fn">echo</span> <span class="str">"Attempt <span class="var">$ATTEMPT</span> failed. Waiting 60s..."</span>
+        <span class="fn">sleep</span> <span class="num">60</span>
+        <span class="var">ATTEMPT</span>=$(( <span class="var">ATTEMPT</span> + <span class="num">1</span> ))
+    <span class="kw">fi</span>
+<span class="kw">done</span>
+
+<span class="kw">if</span> [ <span class="var">$SUCCESS</span> -eq <span class="num">0</span> ]; <span class="kw">then</span>
+    <span class="fn">echo</span> <span class="str">"CRITICAL: Load failed after <span class="var">$MAX_RETRY</span> attempts!"</span>
+    <span class="fn">exit</span> <span class="num">1</span>
+<span class="kw">fi</span></pre></div>
+      </div>
+    </div>
+
+    <!-- MODULE 06: FUNCTIONS -->
+    <div class="section" id="section-functions">
+      <div class="section-header">
+        <div class="section-icon green">⚙️</div>
+        <div class="section-meta">
+          <h2>Functions — Reusable Logic</h2>
+          <p>Functions eliminate repetition in your scripts. Log once, reuse everywhere. Production ETL scripts rely heavily on functions.</p>
+          <span class="level-pill level-intermediate">Intermediate</span>
+        </div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">bash</span>
+          <span class="code-label">Function syntax & usage</span>
+        </div>
+        <div class="code-body"><pre><span class="cm">#!/bin/bash</span>
+<span class="cm"># ---- Reusable Functions for ETL Scripts ----</span>
+
+<span class="cm"># Function: Log a message with timestamp</span>
+<span class="fn">log_message</span>() {
+    <span class="kw">local</span> <span class="var">LEVEL</span>=<span class="var">$1</span>   <span class="cm"># INFO / ERROR / WARNING</span>
+    <span class="kw">local</span> <span class="var">MSG</span>=<span class="var">$2</span>
+    <span class="kw">local</span> <span class="var">TS</span>=$(<span class="fn">date</span> <span class="str">'+%Y-%m-%d %H:%M:%S'</span>)
+    <span class="fn">echo</span> <span class="str">"[<span class="var">$TS</span>] [<span class="var">$LEVEL</span>] <span class="var">$MSG</span>"</span> | <span class="fn">tee</span> -a <span class="var">$LOG_FILE</span>
+}
+
+<span class="cm"># Function: Check if last command succeeded</span>
+<span class="fn">check_status</span>() {
+    <span class="kw">local</span> <span class="var">RC</span>=<span class="var">$?</span>
+    <span class="kw">local</span> <span class="var">STEP</span>=<span class="var">$1</span>
+    <span class="kw">if</span> [ <span class="var">$RC</span> -ne <span class="num">0</span> ]; <span class="kw">then</span>
+        <span class="fn">log_message</span> <span class="str">"ERROR"</span> <span class="str">"Step failed: <span class="var">$STEP</span> (RC=<span class="var">$RC</span>)"</span>
+        <span class="fn">exit</span> <span class="var">$RC</span>
+    <span class="kw">else</span>
+        <span class="fn">log_message</span> <span class="str">"INFO"</span> <span class="str">"Step succeeded: <span class="var">$STEP</span>"</span>
+    <span class="kw">fi</span>
+}
+
+<span class="cm"># Function: Send email alert</span>
+<span class="fn">send_alert</span>() {
+    <span class="kw">local</span> <span class="var">SUBJECT</span>=<span class="var">$1</span>
+    <span class="kw">local</span> <span class="var">BODY</span>=<span class="var">$2</span>
+    <span class="fn">echo</span> <span class="str">"<span class="var">$BODY</span>"</span> | <span class="fn">mail</span> -s <span class="str">"<span class="var">$SUBJECT</span>"</span> etl-team@company.com
+}
+
+<span class="cm"># ---- Using Functions ----</span>
+<span class="var">LOG_FILE</span>=<span class="str">"/logs/etl_<span class="var">$(date +%Y%m%d)</span>.log"</span>
+
+<span class="fn">log_message</span> <span class="str">"INFO"</span> <span class="str">"ETL pipeline started"</span>
+
+bteq &lt; load_sales.btq
+<span class="fn">check_status</span> <span class="str">"BTEQ Sales Load"</span>
+
+<span class="fn">log_message</span> <span class="str">"INFO"</span> <span class="str">"Pipeline completed successfully"</span></pre></div>
+      </div>
+
+      <div class="td-tip">
+        <div class="td-tip-icon">💡</div>
+        <div class="td-tip-body"><strong>Best Practice:</strong> Always define your functions at the TOP of the script, before any main logic. Use <code>local</code> variables inside functions to prevent accidental overwriting of global variables.</div>
+      </div>
+    </div>
+
+    <!-- MODULE 07: BTEQ AUTOMATION -->
+    <div class="section" id="section-bteq">
+      <div class="section-header">
+        <div class="section-icon green">🗄️</div>
+        <div class="section-meta">
+          <h2>BTEQ Automation</h2>
+          <p>The most critical skill for a Teradata Developer — running BTEQ from shell scripts, passing variables, and handling return codes.</p>
+          <span class="level-pill level-advanced">Advanced</span>
+        </div>
+      </div>
+
+      <div class="concept-block">
+        <h3>Three Ways to Run BTEQ from Shell</h3>
+        <ul>
+          <li><strong>Method 1:</strong> <code>bteq &lt; script.btq</code> — Run a .btq file</li>
+          <li><strong>Method 2:</strong> Heredoc inline — Embed BTEQ inside shell script</li>
+          <li><strong>Method 3:</strong> Generate .btq dynamically — Build BTEQ script with variables then run it</li>
+        </ul>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">bash</span>
+          <span class="code-label">Method 1: Run external BTEQ file + capture return code</span>
+        </div>
+        <div class="code-body"><pre><span class="cm">#!/bin/bash</span>
+
+<span class="var">LOG_DIR</span>=<span class="str">"/logs"</span>
+<span class="var">BTEQ_SCRIPT</span>=<span class="str">"/scripts/load_sales.btq"</span>
+<span class="var">LOG_FILE</span>=<span class="str">"<span class="var">$LOG_DIR</span>/bteq_<span class="var">$(date +%Y%m%d_%H%M%S)</span>.log"</span>
+
+<span class="fn">echo</span> <span class="str">"Starting BTEQ: <span class="var">$(date)</span>"</span>
+
+<span class="cm"># Run BTEQ, log both stdout and stderr</span>
+bteq &lt; <span class="str">"<span class="var">$BTEQ_SCRIPT</span>"</span> > <span class="str">"<span class="var">$LOG_FILE</span>"</span> <span class="num">2</span>&><span class="num">1</span>
+<span class="var">BTEQ_RC</span>=<span class="var">$?</span>
+
+<span class="cm"># Check return code</span>
+<span class="kw">if</span> [ <span class="var">$BTEQ_RC</span> -eq <span class="num">0</span> ]; <span class="kw">then</span>
+    <span class="fn">echo</span> <span class="str">"SUCCESS: BTEQ completed. RC=0"</span>
+<span class="kw">elif</span> [ <span class="var">$BTEQ_RC</span> -eq <span class="num">4</span> ]; <span class="kw">then</span>
+    <span class="fn">echo</span> <span class="str">"WARNING: BTEQ completed with warnings. RC=4"</span>
+<span class="kw">else</span>
+    <span class="fn">echo</span> <span class="str">"FAILURE: BTEQ failed. RC=<span class="var">$BTEQ_RC</span>. Check <span class="var">$LOG_FILE</span>"</span>
+    <span class="fn">exit</span> <span class="var">$BTEQ_RC</span>
+<span class="kw">fi</span></pre></div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">bash</span>
+          <span class="code-label">Method 2: Heredoc — BTEQ inline with shell variables</span>
+        </div>
+        <div class="code-body"><pre><span class="cm">#!/bin/bash</span>
+<span class="cm"># Pass shell variables INTO BTEQ using heredoc</span>
+
+<span class="var">LOAD_DATE</span>=<span class="var">$1</span>
+<span class="var">TD_HOST</span>=<span class="str">"tdprod01"</span>
+<span class="var">TD_PASS</span>=<span class="var">$TD_PASSWORD</span>  <span class="cm"># from environment</span>
+
+bteq &lt;&lt;BTEQ_END
+.LOGON <span class="var">${TD_HOST}</span>/etl_user,<span class="var">${TD_PASS}</span>;
+
+<span class="cm">-- Delete existing data for the date</span>
+DELETE FROM EDW_PROD.SALES_FACT
+WHERE SALES_DATE = '<span class="var">${LOAD_DATE}</span>';
+
+<span class="cm">-- Insert new data from staging</span>
+INSERT INTO EDW_PROD.SALES_FACT
+SELECT * FROM EDW_STG.SALES_STG
+WHERE LOAD_DATE = '<span class="var">${LOAD_DATE}</span>';
+
+.IF ERRORCODE &lt;&gt; 0 THEN .QUIT ERRORCODE;
+
+.LOGOFF;
+.QUIT 0;
+BTEQ_END
+
+<span class="var">RC</span>=<span class="var">$?</span>
+<span class="fn">echo</span> <span class="str">"BTEQ return code: <span class="var">$RC</span>"</span>
+[ <span class="var">$RC</span> -ne <span class="num">0</span> ] && <span class="fn">exit</span> <span class="var">$RC</span></pre></div>
+      </div>
+
+      <div class="td-tip">
+        <div class="td-tip-icon">🔑</div>
+        <div class="td-tip-body"><strong>BTEQ Return Codes:</strong> <code>0</code> = Success, <code>2</code> = User error / SQL warning, <code>4</code> = Partial success (some rows failed), <code>8</code> = Fatal error, <code>12</code> = System error. Always check <code>$?</code> after BTEQ to determine if downstream steps should proceed.</div>
+      </div>
+    </div>
+
+    <!-- MODULE 08: FASTLOAD/TPT -->
+    <div class="section" id="section-fastload">
+      <div class="section-header">
+        <div class="section-icon orange">⚡</div>
+        <div class="section-meta">
+          <h2>FastLoad & TPT Shell Scripts</h2>
+          <p>Automate bulk data loading utilities — FastLoad, MultiLoad, and TPT — from shell scripts with proper error handling.</p>
+          <span class="level-pill level-advanced">Advanced</span>
+        </div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">bash</span>
+          <span class="code-label">FastLoad shell wrapper script</span>
+        </div>
+        <div class="code-body"><pre><span class="cm">#!/bin/bash</span>
+<span class="cm"># fastload_wrapper.sh - Load CSV to Teradata via FastLoad</span>
+
+<span class="var">DATA_FILE</span>=<span class="var">$1</span>        <span class="cm"># e.g. sales_20240301.csv</span>
+<span class="var">TARGET_TABLE</span>=<span class="var">$2</span>    <span class="cm"># e.g. EDW_STG.SALES_STG</span>
+
+<span class="cm"># Validation</span>
+<span class="kw">if</span> [ -z <span class="str">"<span class="var">$DATA_FILE</span>"</span> ] || [ -z <span class="str">"<span class="var">$TARGET_TABLE</span>"</span> ]; <span class="kw">then</span>
+    <span class="fn">echo</span> <span class="str">"Usage: $0 &lt;data_file&gt; &lt;target_table&gt;"</span>
+    <span class="fn">exit</span> <span class="num">1</span>
+<span class="kw">fi</span>
+
+<span class="kw">if</span> [ ! -f <span class="str">"<span class="var">$DATA_FILE</span>"</span> ]; <span class="kw">then</span>
+    <span class="fn">echo</span> <span class="str">"ERROR: File not found: <span class="var">$DATA_FILE</span>"</span>
+    <span class="fn">exit</span> <span class="num">1</span>
+<span class="kw">fi</span>
+
+<span class="cm"># Generate FastLoad script dynamically</span>
+<span class="var">FL_SCRIPT</span>=<span class="str">"/tmp/fl_<span class="var">$$</span>.fl"</span>
+
+<span class="fn">cat</span> > <span class="str">"<span class="var">$FL_SCRIPT</span>"</span> &lt;&lt;EOF
+LOGON tdprod01/etl_user,<span class="var">${TD_PASSWORD}</span>;
+BEGIN LOADING <span class="var">${TARGET_TABLE}</span> ERRORFILES ERR1, ERR2;
+DEFINE ACCT_ID (CHAR(10)),
+       TXN_DATE (CHAR(10)),
+       AMOUNT (FLOAT)
+FILE=<span class="var">${DATA_FILE}</span>;
+INSERT INTO <span class="var">${TARGET_TABLE}</span> VALUES (:ACCT_ID, :TXN_DATE, :AMOUNT);
+END LOADING;
+LOGOFF;
+EOF
+
+<span class="cm"># Run FastLoad</span>
+fastload &lt; <span class="str">"<span class="var">$FL_SCRIPT</span>"</span>
+<span class="var">FL_RC</span>=<span class="var">$?</span>
+
+<span class="cm"># Cleanup temp script</span>
+<span class="fn">rm</span> -f <span class="str">"<span class="var">$FL_SCRIPT</span>"</span>
+
+<span class="kw">if</span> [ <span class="var">$FL_RC</span> -ne <span class="num">0</span> ]; <span class="kw">then</span>
+    <span class="fn">echo</span> <span class="str">"FastLoad FAILED! RC=<span class="var">$FL_RC</span>"</span>
+    <span class="fn">exit</span> <span class="var">$FL_RC</span>
+<span class="kw">fi</span>
+
+<span class="fn">echo</span> <span class="str">"FastLoad completed successfully."</span></pre></div>
+      </div>
+    </div>
+
+    <!-- MODULE 09: ETL WORKFLOW -->
+    <div class="section" id="section-etl">
+      <div class="section-header">
+        <div class="section-icon blue">🔄</div>
+        <div class="section-meta">
+          <h2>ETL Workflow Orchestration</h2>
+          <p>Chain multiple steps into a complete ETL pipeline: extract → validate → load → post-process → notify.</p>
+          <span class="level-pill level-advanced">Advanced</span>
+        </div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">bash</span>
+          <span class="code-label">Complete ETL pipeline script</span>
+        </div>
+        <div class="code-body"><pre><span class="cm">#!/bin/bash</span>
+<span class="cm"># ============================================</span>
+<span class="cm"># ETL Pipeline: Sales Daily Load</span>
+<span class="cm"># Author: Gulshan | Date: 2024-03-06</span>
+<span class="cm"># ============================================</span>
+
+<span class="cm"># ---- Config ----</span>
+<span class="var">SCRIPT_DIR</span>=<span class="str">"/opt/etl/sales"</span>
+<span class="var">DATA_DIR</span>=<span class="str">"/data/incoming"</span>
+<span class="var">ARCHIVE_DIR</span>=<span class="str">"/data/archive"</span>
+<span class="var">LOG_DIR</span>=<span class="str">"/logs/sales"</span>
+<span class="var">LOAD_DATE</span>=<span class="var">${1:-$(date -d "yesterday" +%Y-%m-%d)}</span>
+<span class="var">LOG_FILE</span>=<span class="str">"<span class="var">$LOG_DIR</span>/sales_etl_<span class="var">$(date +%Y%m%d_%H%M%S)</span>.log"</span>
+
+<span class="cm"># ---- Functions ----</span>
+<span class="fn">log</span>() { <span class="fn">echo</span> <span class="str">"[<span class="var">$(date '+%H:%M:%S')</span>] $*"</span> | <span class="fn">tee</span> -a <span class="str">"<span class="var">$LOG_FILE</span>"</span>; }
+<span class="fn">die</span>() { <span class="fn">log</span> <span class="str">"FATAL: $*"</span>; <span class="fn">exit</span> <span class="num">1</span>; }
+
+<span class="cm"># ---- Step 1: Validate Source File ----</span>
+<span class="fn">log</span> <span class="str">"=== STEP 1: Validating source file ==="</span>
+<span class="var">SRC_FILE</span>=<span class="str">"<span class="var">$DATA_DIR</span>/sales_<span class="var">$(date -d '<span class="var">$LOAD_DATE</span>' +%Y%m%d)</span>.csv"</span>
+[ -f <span class="str">"<span class="var">$SRC_FILE</span>"</span> ] || <span class="fn">die</span> <span class="str">"Source file not found: <span class="var">$SRC_FILE</span>"</span>
+<span class="var">RECS</span>=$(<span class="fn">wc</span> -l < <span class="str">"<span class="var">$SRC_FILE</span>"</span>)
+[ <span class="var">$RECS</span> -gt <span class="num">0</span> ] || <span class="fn">die</span> <span class="str">"Empty source file!"</span>
+<span class="fn">log</span> <span class="str">"File OK: <span class="var">$RECS</span> records"</span>
+
+<span class="cm"># ---- Step 2: Load to Staging ----</span>
+<span class="fn">log</span> <span class="str">"=== STEP 2: Loading to Teradata staging ==="</span>
+fastload &lt; <span class="str">"<span class="var">$SCRIPT_DIR</span>/load_staging.fl"</span> >> <span class="str">"<span class="var">$LOG_FILE</span>"</span> <span class="num">2</span>&><span class="num">1</span>
+[ <span class="var">$?</span> -eq <span class="num">0</span> ] || <span class="fn">die</span> <span class="str">"FastLoad to staging failed!"</span>
+<span class="fn">log</span> <span class="str">"Staging load complete"</span>
+
+<span class="cm"># ---- Step 3: Run Transformations ----</span>
+<span class="fn">log</span> <span class="str">"=== STEP 3: Running BTEQ transformations ==="</span>
+bteq &lt; <span class="str">"<span class="var">$SCRIPT_DIR</span>/transform_sales.btq"</span> >> <span class="str">"<span class="var">$LOG_FILE</span>"</span> <span class="num">2</span>&><span class="num">1</span>
+[ <span class="var">$?</span> -eq <span class="num">0</span> ] || <span class="fn">die</span> <span class="str">"BTEQ transformation failed!"</span>
+
+<span class="cm"># ---- Step 4: Archive Source File ----</span>
+<span class="fn">log</span> <span class="str">"=== STEP 4: Archiving source file ==="</span>
+<span class="fn">mv</span> <span class="str">"<span class="var">$SRC_FILE</span>"</span> <span class="str">"<span class="var">$ARCHIVE_DIR</span>/"</span>
+<span class="fn">log</span> <span class="str">"File archived."</span>
+
+<span class="fn">log</span> <span class="str">"=== ETL PIPELINE COMPLETED SUCCESSFULLY ==="</span>
+<span class="fn">exit</span> <span class="num">0</span></pre></div>
+      </div>
+    </div>
+
+    <!-- MODULE 10: LOGGING -->
+    <div class="section" id="section-logging">
+      <div class="section-header">
+        <div class="section-icon yellow">📝</div>
+        <div class="section-meta">
+          <h2>Logging & Error Handling</h2>
+          <p>Production scripts must have robust logging. This is what separates a junior script from a production-grade one.</p>
+          <span class="level-pill level-advanced">Advanced</span>
+        </div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">bash</span>
+          <span class="code-label">Production-grade logging framework</span>
+        </div>
+        <div class="code-body"><pre><span class="cm">#!/bin/bash</span>
+<span class="cm"># ---- Logging Framework ----</span>
+
+<span class="var">LOG_FILE</span>=<span class="str">"/logs/etl_<span class="var">$(date +%Y%m%d)</span>.log"</span>
+<span class="var">SCRIPT_NAME</span>=$(<span class="fn">basename</span> <span class="str">"<span class="var">$0</span>"</span>)
+
+<span class="fn">log</span>() {
+    <span class="kw">local</span> <span class="var">LEVEL</span>=<span class="var">$1</span>; <span class="fn">shift</span>
+    <span class="fn">printf</span> <span class="str">"[%s] [%-7s] [%s] %s\n"</span> \
+        <span class="str">"<span class="var">$(date '+%Y-%m-%d %H:%M:%S')</span>"</span> \
+        <span class="str">"<span class="var">$LEVEL</span>"</span> \
+        <span class="str">"<span class="var">$SCRIPT_NAME</span>"</span> \
+        <span class="str">"$*"</span> | <span class="fn">tee</span> -a <span class="str">"<span class="var">$LOG_FILE</span>"</span>
+}
+
+<span class="fn">log_info</span>()    { <span class="fn">log</span> <span class="str">"INFO"</span>    <span class="str">"$@"</span>; }
+<span class="fn">log_warn</span>()    { <span class="fn">log</span> <span class="str">"WARN"</span>    <span class="str">"$@"</span>; }
+<span class="fn">log_error</span>()   { <span class="fn">log</span> <span class="str">"ERROR"</span>   <span class="str">"$@"</span>; }
+<span class="fn">log_success</span>() { <span class="fn">log</span> <span class="str">"SUCCESS"</span> <span class="str">"$@"</span>; }
+
+<span class="cm"># Trap unexpected errors</span>
+<span class="fn">trap</span> <span class="str">'log_error "Unexpected error at line $LINENO. Exit code: $?"'</span> ERR
+
+<span class="cm"># ---- Usage ----</span>
+<span class="fn">log_info</span>    <span class="str">"Pipeline started. Load date: <span class="var">$LOAD_DATE</span>"</span>
+<span class="fn">log_warn</span>    <span class="str">"File size exceeds threshold"</span>
+<span class="fn">log_error</span>   <span class="str">"BTEQ failed with RC=8"</span>
+<span class="fn">log_success</span> <span class="str">"All steps completed"</span>
+
+<span class="cm"># Sample output:</span>
+<span class="cm"># [2024-03-06 09:15:33] [INFO   ] [etl_sales.sh] Pipeline started</span>
+<span class="cm"># [2024-03-06 09:16:02] [SUCCESS] [etl_sales.sh] All steps completed</span></pre></div>
+      </div>
+    </div>
+
+    <!-- MODULE 11: CRON -->
+    <div class="section" id="section-cron">
+      <div class="section-header">
+        <div class="section-icon blue">⏰</div>
+        <div class="section-meta">
+          <h2>Scheduling with Cron</h2>
+          <p>Automate ETL jobs to run at scheduled times using cron. The backbone of batch processing in most organizations.</p>
+          <span class="level-pill level-intermediate">Intermediate</span>
+        </div>
+      </div>
+
+      <div class="concept-block">
+        <h3>Cron Expression Format</h3>
+        <p style="font-family:monospace;font-size:0.95rem;color:var(--accent);margin:10px 0;">┌──── minute (0-59)<br>│ ┌─── hour (0-23)<br>│ │ ┌── day of month (1-31)<br>│ │ │ ┌─ month (1-12)<br>│ │ │ │ ┌ day of week (0-7, 0=Sun)<br>* * * * *  command</p>
+      </div>
+
+      <table class="cmd-table">
+        <thead><tr><th>Cron Expression</th><th>Runs When</th></tr></thead>
+        <tbody>
+          <tr><td>0 6 * * *</td><td>Every day at 6:00 AM</td></tr>
+          <tr><td>0 2 * * 1-5</td><td>Weekdays at 2:00 AM</td></tr>
+          <tr><td>30 23 * * *</td><td>Every night at 11:30 PM</td></tr>
+          <tr><td>0 */4 * * *</td><td>Every 4 hours</td></tr>
+          <tr><td>0 8 1 * *</td><td>1st of every month at 8 AM</td></tr>
+          <tr><td>*/15 * * * *</td><td>Every 15 minutes</td></tr>
+        </tbody>
+      </table>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">bash</span>
+          <span class="code-label">Setting up cron jobs</span>
+        </div>
+        <div class="code-body"><pre><span class="cm"># Edit crontab</span>
+<span class="fn">crontab</span> -e
+
+<span class="cm"># Add these ETL schedules:</span>
+<span class="cm"># Run sales ETL every night at 1 AM</span>
+<span class="num">0</span> <span class="num">1</span> * * * /opt/etl/scripts/run_sales_etl.sh >> /logs/cron_sales.log <span class="num">2</span>&><span class="num">1</span>
+
+<span class="cm"># Run weekly summary every Monday 6 AM</span>
+<span class="num">0</span> <span class="num">6</span> * * <span class="num">1</span> /opt/etl/scripts/weekly_summary.sh <span class="num">2</span>&><span class="num">1</span> | mail -s <span class="str">"Weekly ETL Report"</span> team@company.com
+
+<span class="cm"># Cleanup old logs every Sunday midnight</span>
+<span class="num">0</span> <span class="num">0</span> * * <span class="num">0</span> <span class="fn">find</span> /logs -name <span class="str">"*.log"</span> -mtime +<span class="num">30</span> -delete
+
+<span class="cm"># View current cron jobs</span>
+<span class="fn">crontab</span> -l</pre></div>
+      </div>
+
+      <div class="warn-box">
+        <div class="td-tip-icon">⚠️</div>
+        <div class="warn-box-body"><strong>Common Cron Issue:</strong> Cron runs with a minimal environment — <code>$PATH</code> and env variables may not be set. Always use full paths in cron scripts (e.g., <code>/usr/bin/bteq</code> not just <code>bteq</code>). Source your env file at the top: <code>source /etc/etl_env.sh</code></div>
+      </div>
+    </div>
+
+    <!-- MODULE 12: REAL WORLD PROJECTS -->
+    <div class="section" id="section-realworld">
+      <div class="section-header">
+        <div class="section-icon red">🚀</div>
+        <div class="section-meta">
+          <h2>Real-World Projects for Your Resume</h2>
+          <p>These are the kinds of scripts you'll build and get asked about in interviews. Production-ready patterns.</p>
+          <span class="level-pill level-advanced">Advanced</span>
+        </div>
+      </div>
+
+      <div class="concept-block">
+        <h3>📌 Project 1: ETL Health Monitor</h3>
+        <p>Script that checks multiple ETL job logs, reports success/failure counts, and sends daily summary email. Useful for team dashboards.</p>
+      </div>
+
+      <div class="concept-block orange">
+        <h3>📌 Project 2: Data File Validator</h3>
+        <p>Before any FastLoad/BTEQ, validate: file exists, record count in expected range, no null in key columns, date format correct. Exit with specific error codes for each failure type.</p>
+      </div>
+
+      <div class="concept-block purple">
+        <h3>📌 Project 3: BTEQ Job Framework</h3>
+        <p>A master wrapper that reads a job config file, runs multiple BTEQ steps in sequence, retries on failure, logs everything, and emails team on completion or failure.</p>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">bash</span>
+          <span class="code-label">Project: Data validation before Teradata load</span>
+        </div>
+        <div class="code-body"><pre><span class="cm">#!/bin/bash</span>
+<span class="cm"># validate_before_load.sh</span>
+<span class="cm"># Run this before ANY FastLoad/BTEQ to ensure data quality</span>
+
+<span class="fn">validate_file</span>() {
+    <span class="kw">local</span> <span class="var">FILE</span>=<span class="var">$1</span>
+    <span class="kw">local</span> <span class="var">MIN</span>=<span class="var">$2</span>
+    <span class="kw">local</span> <span class="var">MAX</span>=<span class="var">$3</span>
+    <span class="kw">local</span> <span class="var">DELIM</span>=<span class="var">$4</span>
+    <span class="kw">local</span> <span class="var">KEY_COL</span>=<span class="var">$5</span>
+    <span class="kw">local</span> <span class="var">ERRORS</span>=<span class="num">0</span>
+
+    <span class="fn">echo</span> <span class="str">"Validating: <span class="var">$FILE</span>"</span>
+
+    <span class="cm"># Check 1: File exists</span>
+    [ -f <span class="str">"<span class="var">$FILE</span>"</span> ] || { <span class="fn">echo</span> <span class="str">"FAIL: File not found"</span>; <span class="fn">return</span> <span class="num">1</span>; }
+
+    <span class="cm"># Check 2: Record count</span>
+    <span class="var">COUNT</span>=$( (<span class="fn">wc</span> -l < <span class="str">"<span class="var">$FILE</span>"</span>) )
+    <span class="kw">if</span> [ <span class="var">$COUNT</span> -lt <span class="var">$MIN</span> ] || [ <span class="var">$COUNT</span> -gt <span class="var">$MAX</span> ]; <span class="kw">then</span>
+        <span class="fn">echo</span> <span class="str">"FAIL: Record count <span class="var">$COUNT</span> not in range [<span class="var">$MIN</span>-<span class="var">$MAX</span>]"</span>
+        <span class="var">ERRORS</span>=$(( <span class="var">ERRORS</span> + <span class="num">1</span> ))
+    <span class="kw">fi</span>
+
+    <span class="cm"># Check 3: No NULL in key column</span>
+    <span class="var">NULLS</span>=$(<span class="fn">awk</span> -F<span class="str">"<span class="var">$DELIM</span>"</span> -v col=<span class="var">$KEY_COL</span> \
+        <span class="str">'$col == "" {count++} END {print count+0}'</span> <span class="str">"<span class="var">$FILE</span>"</span>)
+    <span class="kw">if</span> [ <span class="var">$NULLS</span> -gt <span class="num">0</span> ]; <span class="kw">then</span>
+        <span class="fn">echo</span> <span class="str">"FAIL: <span class="var">$NULLS</span> null values in key column <span class="var">$KEY_COL</span>"</span>
+        <span class="var">ERRORS</span>=$(( <span class="var">ERRORS</span> + <span class="num">1</span> ))
+    <span class="kw">fi</span>
+
+    <span class="kw">if</span> [ <span class="var">$ERRORS</span> -eq <span class="num">0</span> ]; <span class="kw">then</span>
+        <span class="fn">echo</span> <span class="str">"✅ Validation PASSED for <span class="var">$FILE</span>"</span>
+        <span class="fn">return</span> <span class="num">0</span>
+    <span class="kw">else</span>
+        <span class="fn">echo</span> <span class="str">"❌ Validation FAILED: <span class="var">$ERRORS</span> error(s)"</span>
+        <span class="fn">return</span> <span class="num">1</span>
+    <span class="kw">fi</span>
+}
+
+<span class="cm"># Usage: validate file, min_recs, max_recs, delimiter, key_col_num</span>
+<span class="fn">validate_file</span> <span class="str">"/data/sales.csv"</span> <span class="num">1000</span> <span class="num">999999</span> <span class="str">","</span> <span class="num">1</span> || <span class="fn">exit</span> <span class="num">1</span>
+
+<span class="fn">echo</span> <span class="str">"Proceeding to FastLoad..."</span></pre></div>
+      </div>
+
+      <div class="td-tip">
+        <div class="td-tip-icon">🎯</div>
+        <div class="td-tip-body"><strong>Resume & Interview Gold:</strong> Say — <em>"I built a shell-based validation framework that checks file existence, record counts against control files, and null checks on key columns before triggering FastLoad. This reduced failed loads from ~12% to near zero."</em> That's a powerful, quantifiable achievement.</div>
+      </div>
+
+      <div class="concept-block blue" style="margin-top:20px;">
+        <h3>🎓 What to Study Next</h3>
+        <ul>
+          <li><strong>Autosys / Control-M:</strong> Enterprise schedulers that call your shell scripts</li>
+          <li><strong>Shell + Python:</strong> Combine shell orchestration with PySpark jobs</li>
+          <li><strong>Grep / Awk mastery:</strong> Parse BTEQ logs, extract row counts, error codes</li>
+          <li><strong>Git for scripts:</strong> Version control all your ETL shell scripts</li>
+          <li><strong>Parameterized scripts:</strong> One script that handles DEV / QA / PROD via arguments</li>
+        </ul>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  function showSection(id) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('section-' + id).classList.add('active');
+    document.querySelectorAll('.nav-item').forEach(n => {
+      if (n.getAttribute('onclick') && n.getAttribute('onclick').includes("'" + id + "'")) {
+        n.classList.add('active');
+      }
+    });
+    document.querySelector('.main').scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function answerQuiz(el, isCorrect, feedbackId) {
+    const parent = el.closest('.quiz-box');
+    parent.querySelectorAll('.quiz-opt').forEach(o => o.style.pointerEvents = 'none');
+    el.classList.add(isCorrect ? 'correct' : 'wrong');
+    const fb = document.getElementById(feedbackId);
+    if (fb) { fb.classList.add('show', isCorrect ? 'correct' : 'wrong'); }
+  }
+</script>
+
+</body>
+</html>
